@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sat Nights at Vish — Saturday, December 19 · 10 PM</title>
+  <meta name="description" content="Sat Nights at Vish: the last of 2026. Saturday, December 19 at 10 PM.">
+  <meta name="theme-color" content="#f3f1ee" id="metaTheme">
+  <meta property="og:title" content="Sat Nights at Vish — last of 2026">
+  <meta property="og:description" content="Saturday, December 19 at 10 PM. You're invited.">
+
+  <script>
+    // Set theme before first paint so there's no flash.
+    (function () {
+      var t = null;
+      try { t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') {
+        t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+
+  <link rel="preload" href="fonts/InterTight-normal-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/Montserrat-normal-300-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Shared SVG defs (gradients / patterns used by every ornament) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="gBall" cx=".35" cy=".3" r=".85">
+        <stop offset="0"  style="stop-color:var(--orn-hi)"/>
+        <stop offset=".55" style="stop-color:var(--orn-mid)"/>
+        <stop offset="1"  style="stop-color:var(--orn-lo)"/>
+      </radialGradient>
+      <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0"  stop-color="#f7e196"/>
+        <stop offset=".5" stop-color="#d9a734"/>
+        <stop offset="1"  stop-color="#9b6d17"/>
+      </linearGradient>
+      <linearGradient id="gCone" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0"  stop-color="#f4d77a"/>
+        <stop offset=".6" stop-color="#d49a2a"/>
+        <stop offset="1"  stop-color="#a06a12"/>
+      </linearGradient>
+      <linearGradient id="gHat" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e2453d"/>
+        <stop offset="1" stop-color="#a8201f"/>
+      </linearGradient>
+      <clipPath id="cBall"><circle cx="50" cy="82" r="40"/></clipPath>
+      <clipPath id="cCone"><path d="M50 44C26 62 28 104 50 128C72 104 74 62 50 44Z"/></clipPath>
+      <pattern id="pLattice" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0H11M0 0V11" stroke="rgba(60,0,4,.38)" stroke-width="1.3" fill="none"/>
+        <path d="M1.2 1.2H11M1.2 1.2V11" stroke="rgba(255,235,200,.26)" stroke-width="1" fill="none"/>
+      </pattern>
+      <pattern id="pScale" width="14" height="12" patternUnits="userSpaceOnUse">
+        <path d="M0 12 Q7 0 14 12" stroke="rgba(90,50,0,.55)" stroke-width="1.4" fill="none"/>
+        <path d="M-7 6 Q0 -6 7 6" stroke="rgba(90,50,0,.55)" stroke-width="1.4" fill="none"/>
+        <path d="M7 6 Q14 -6 21 6" stroke="rgba(90,50,0,.55)" stroke-width="1.4" fill="none"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <div class="paper" aria-hidden="true"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Light / dark">
+    <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.2"/>
+      <path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/>
+    </svg>
+    <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8Z"/>
+    </svg>
+  </button>
+
+  <div class="stage" id="stage">
+
+    <!-- Pine branches + fairy lights (generated in script.js) -->
+    <div class="branch tl" aria-hidden="true"></div>
+    <div class="branch tr" aria-hidden="true"></div>
+    <div class="branch bl" aria-hidden="true"></div>
+    <div class="branch br" aria-hidden="true"></div>
+
+    <!-- Hanging ornaments (generated in script.js) -->
+    <div class="ornaments" id="ornaments" aria-hidden="true"></div>
+
+    <!-- Resting corner baubles -->
+    <div class="corner-ball cb-l" data-orn="diamond" aria-hidden="true"></div>
+    <div class="corner-ball cb-r" data-orn="diamond" aria-hidden="true"></div>
+
+    <main class="invite">
+      <header class="title">
+        <h1>
+          <span class="kicker">Sat Nights at</span>
+          <span class="vish-row">
+            <span class="vish">Vish</span>
+          </span>
+        </h1>
+
+        <button class="hat" id="hat" type="button" aria-label="Santa hat — give it a poke">
+          <svg viewBox="0 0 160 110" aria-hidden="true">
+            <path d="M12 82C14 34 68 6 112 28C134 39 143 62 147 90L150 100L108 88C78 74 40 78 12 82Z" fill="url(#gHat)"/>
+            <path d="M112 28C134 39 143 62 147 90" stroke="rgba(0,0,0,.18)" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path d="M40 40C60 20 90 16 108 26" stroke="rgba(255,255,255,.28)" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <defs>
+              <g id="furShape">
+                <rect x="2" y="68" width="110" height="28" rx="14" transform="rotate(-8 56 83)"/>
+                <circle cx="150" cy="98" r="14"/>
+              </g>
+            </defs>
+            <use href="#furShape" class="fur-out"/>
+            <use href="#furShape" class="fur"/>
+          </svg>
+        </button>
+
+        <button class="star" id="star" type="button" aria-label="Star — make a wish">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <polygon points="50,8 60.6,37.4 91.9,38.4 67.1,57.6 75.9,87.6 50,70 24.1,87.6 32.9,57.6 8.1,38.4 39.4,37.4"
+                     fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter"/>
+          </svg>
+        </button>
+
+        <p class="script">last of 2026</p>
+      </header>
+
+      <section class="when" aria-label="Date and time">
+        <p class="month">December</p>
+        <div class="dayrow">
+          <span class="side">Saturday</span>
+          <time class="num" datetime="2026-12-19T22:00">19</time>
+          <span class="side">at 10 PM</span>
+        </div>
+        <p class="year">2026</p>
+      </section>
+
+      <section class="plan" aria-label="The plan for the night">
+        <ol class="stops">
+          <li class="stop">
+            <span class="dot" aria-hidden="true"></span>
+            <p class="stop-tag">First, the pre<span id="preTime"></span></p>
+            <h2 class="stop-name">Doolally</h2>
+            <p class="stop-meta">Andheri West</p>
+            <a class="stop-link" id="mapLink" href="https://maps.app.goo.gl/JxaXCss6hjZUBr4g6" target="_blank" rel="noopener">Open in Maps</a>
+          </li>
+          <li class="stop">
+            <span class="dot" aria-hidden="true"></span>
+            <p class="stop-tag">Then, the post &middot; <span id="postTime">10 PM</span></p>
+            <h2 class="stop-name">Vish&rsquo;s place</h2>
+            <p class="stop-meta" id="postMeta">Address is shared once you RSVP</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="countdown" id="countdown" aria-label="Countdown to the party" data-state="before">
+        <div class="cd" id="cdGrid">
+          <div class="cd-item"><span class="cd-num" id="cdD">--</span><span class="cd-label">Days</span></div>
+          <div class="cd-item"><span class="cd-num" id="cdH">--</span><span class="cd-label">Hours</span></div>
+          <div class="cd-item"><span class="cd-num" id="cdM">--</span><span class="cd-label">Mins</span></div>
+          <div class="cd-item"><span class="cd-num" id="cdS">--</span><span class="cd-label">Secs</span></div>
+        </div>
+        <p class="cd-msg" id="cdMsg" hidden></p>
+      </section>
+
+      <section class="rsvp" id="rsvp" aria-labelledby="rsvpTitle">
+        <h2 class="rsvp-title" id="rsvpTitle">Are you in?</h2>
+
+        <form id="rsvpForm" novalidate>
+          <label class="field">
+            <span class="field-label">Your name</span>
+            <input type="text" name="name" required maxlength="60" autocomplete="name" placeholder="First name is fine">
+          </label>
+
+          <fieldset class="choices">
+            <legend class="field-label">Your plan</legend>
+            <label class="chip"><input type="radio" name="status" value="pre+post" checked><span>Pre + Post</span></label>
+            <label class="chip"><input type="radio" name="status" value="post"><span>Post only</span></label>
+            <label class="chip"><input type="radio" name="status" value="maybe"><span>Maybe</span></label>
+            <label class="chip"><input type="radio" name="status" value="no"><span>Can&rsquo;t make it</span></label>
+          </fieldset>
+
+          <label class="field" id="guestsField">
+            <span class="field-label">Bringing anyone?</span>
+            <select name="guests">
+              <option value="0">Just me</option>
+              <option value="1">+1</option>
+              <option value="2">+2</option>
+              <option value="3">+3</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Anything we should know? <em>(optional)</em></span>
+            <input type="text" name="note" maxlength="140" placeholder="Allergies, running late, song requests&hellip;">
+          </label>
+
+          <!-- honeypot: real people never see or fill this -->
+          <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+          <button class="btn primary wide" id="rsvpSubmit" type="submit">Send RSVP</button>
+          <p class="form-err" id="rsvpErr" role="alert" hidden></p>
+        </form>
+
+        <div class="rsvp-done" id="rsvpDone" hidden>
+          <p class="done-title" id="doneTitle"></p>
+          <p class="done-body" id="doneBody"></p>
+          <button class="linkbtn" id="rsvpEdit" type="button">Change my RSVP</button>
+        </div>
+      </section>
+
+      <div class="actions">
+        <button class="btn primary" id="btnCal" type="button">Add to calendar</button>
+        <button class="btn" id="btnShare" type="button">Share invite</button>
+      </div>
+
+      <p class="foot">Tap the ornaments &middot; poke the hat &middot; make a wish</p>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
