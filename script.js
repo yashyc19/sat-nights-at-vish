@@ -406,6 +406,30 @@
   $('#mapLink').href = CONFIG.pre.mapsUrl;
   if (CONFIG.pre.time) $('#preTime').textContent = ' · ' + CONFIG.pre.time;
 
+  /* JSONP: Google's /exec endpoint sends no CORS headers, so fetch() is blocked from github.io.
+     A <script> tag is allowed cross-site, and Apps Script answers it with callback({...}). */
+  function jsonp(url, params, timeoutMs, done) {
+    var cb = '__rsvp_' + Date.now().toString(36) + Math.floor(Math.random() * 1e6);
+    var qs = Object.keys(params).map(function (k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    var el = document.createElement('script');
+    var finished = false, timer;
+    function finish(err, res) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      delete window[cb];
+      if (el.parentNode) el.parentNode.removeChild(el);
+      done(err, res);
+    }
+    window[cb] = function (res) { finish(null, res); };
+    el.onerror = function () { finish('network'); };
+    timer = setTimeout(function () { finish('timeout'); }, timeoutMs);
+    el.src = url + (url.indexOf('?') < 0 ? '?' : '&') + qs + '&callback=' + cb;
+    document.head.appendChild(el);
+  }
+
   /* ───────────── RSVP ───────────── */
   var form = $('#rsvpForm'), nameEl = $('#rsvpForm').elements['name'], done = $('#rsvpDone'), errEl = $('#rsvpErr'), submitBtn = $('#rsvpSubmit');
   var saved = null;
@@ -473,32 +497,24 @@
       website: form.website.value            // honeypot
     };
     submitBtn.disabled = true; submitBtn.textContent = 'Sending…';
-    var ctl = new AbortController(), to = setTimeout(function () { ctl.abort(); }, 20000);
-
-    // No custom headers => "simple" request => no CORS preflight (Apps Script can't answer one).
-    fetch(CONFIG.rsvpEndpoint, { method: 'POST', body: JSON.stringify(payload), signal: ctl.signal })
-      .then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (!res || !res.ok) throw new Error((res && res.error) || 'Something went wrong');
-        saved = { name: name, status: payload.status, guests: payload.guests, note: payload.note, address: res.address || '' };
-        try { localStorage.setItem('rsvp', JSON.stringify(saved)); } catch (e) {}
-        showDone(saved);
-        if (payload.status !== 'no') {
-          var c = centerOf($('#rsvp'));
-          sparkle(c[0], c[1] - 40, 'gold', 40);
-          sparkle(c[0], c[1] - 40, 'red', 14);
-        }
-      })
-      .catch(function (err) {
-        errEl.textContent = err.name === 'AbortError'
+    jsonp(CONFIG.rsvpEndpoint, payload, 20000, function (err, res) {
+      submitBtn.disabled = false; submitBtn.textContent = 'Send RSVP';
+      if (err || !res || !res.ok) {
+        errEl.textContent = err === 'timeout'
           ? 'That took too long — check your connection and try again.'
-          : 'Couldn’t send that. Please try again in a moment.';
+          : (res && res.error) || 'Couldn’t send that. Please try again in a moment.';
         errEl.hidden = false;
-      })
-      .then(function () {
-        clearTimeout(to);
-        submitBtn.disabled = false; submitBtn.textContent = 'Send RSVP';
-      });
+        return;
+      }
+      saved = { name: name, status: payload.status, guests: payload.guests, note: payload.note, address: res.address || '' };
+      try { localStorage.setItem('rsvp', JSON.stringify(saved)); } catch (e) {}
+      showDone(saved);
+      if (payload.status !== 'no') {
+        var c = centerOf($('#rsvp'));
+        sparkle(c[0], c[1] - 40, 'gold', 40);
+        sparkle(c[0], c[1] - 40, 'red', 14);
+      }
+    });
   });
 
   if (saved && saved.name && STATUS_COPY[saved.status]) showDone(saved); else syncGuests();

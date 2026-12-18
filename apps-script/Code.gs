@@ -2,22 +2,38 @@
  * RSVP backend for "Sat Nights at Vish".
  * Bound to a Google Sheet. Each RSVP becomes (or updates) one row, keyed by name.
  *
+ * The website calls this with a <script> tag (JSONP) because Google's /exec endpoint does not send
+ * CORS headers, so a normal fetch() from github.io is blocked by browsers.
+ *
  * Setup: see README.md → "RSVP backend". The private address lives in
  * Project Settings → Script properties → ADDRESS (NOT in this file, NOT in the repo).
  */
 var SHEET_NAME = 'RSVPs';
 var STATUSES = ['pre+post', 'post', 'maybe', 'no'];
 
+// Website → GET /exec?callback=fn&name=..&status=..&guests=..&note=..&website=..
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  var result = p.name ? saveRsvp(p) : { ok: true, service: 'sat-nights-at-vish rsvp' };
+  return respond(result, p.callback);
+}
+
+// Kept for direct POST callers (curl / server-side). Browsers use doGet.
 function doPost(e) {
+  var d;
+  try { d = JSON.parse(e.postData.contents); } catch (err) { return respond({ ok: false, error: 'Bad request' }); }
+  return respond(saveRsvp(d));
+}
+
+function saveRsvp(d) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
-    var d = JSON.parse(e.postData.contents);
 
-    if (d.website) return out({ ok: true });            // honeypot tripped: pretend success, store nothing
+    if (d.website) return { ok: true };                  // honeypot tripped: pretend success, store nothing
 
     var name = clean(d.name, 60);
-    if (!name) return out({ ok: false, error: 'Name is required' });
+    if (!name) return { ok: false, error: 'Name is required' };
     var status = STATUSES.indexOf(d.status) >= 0 ? d.status : 'maybe';
     var guests = Math.max(0, Math.min(5, parseInt(d.guests, 10) || 0));
     var note = clean(d.note, 140);
@@ -40,21 +56,26 @@ function doPost(e) {
     else sh.appendRow(row);
 
     var address = status === 'no' ? '' : (PropertiesService.getScriptProperties().getProperty('ADDRESS') || '');
-    return out({ ok: true, address: address });
+    return { ok: true, address: address };
   } catch (err) {
-    return out({ ok: false, error: 'Something went wrong' });
+    return { ok: false, error: 'Something went wrong' };
   } finally {
     try { lock.releaseLock(); } catch (e2) {}
   }
 }
-
-function doGet() { return out({ ok: true, service: 'sat-nights-at-vish rsvp' }); }
 
 // Trim, cap length, and stop spreadsheet formula injection (=, +, -, @ at the start).
 function clean(v, max) {
   var s = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max);
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
-function out(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+
+// JSONP when a (safe) callback name is given, plain JSON otherwise.
+function respond(obj, callback) {
+  var json = JSON.stringify(obj);
+  if (callback && /^[A-Za-z_$][A-Za-z0-9_$]{0,60}$/.test(callback)) {
+    return ContentService.createTextOutput(callback + '(' + json + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
 }
